@@ -51,6 +51,23 @@
   .board b{display:block;font-size:.85rem;margin-bottom:2px}
   .coffee-corner{position:absolute;right:16px;bottom:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.75rem;color:var(--muted)}
 
+  /* ---------- project wall: framed posters for Aaryan's real projects.
+     The agents and tasks above are fictional; these three links are real
+     live sites, each with one plain line, live link first. ---------- */
+  .project-wall{margin-top:18px;border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;background:linear-gradient(180deg,#1a1f2e,#141824)}
+  .project-wall h2{font-size:.78rem;text-transform:uppercase;letter-spacing:1.6px;color:var(--muted);margin:0 0 4px}
+  .project-wall .wall-note{font-size:.84rem;color:var(--muted);margin:0 0 14px;line-height:1.45}
+  .project-wall .wall-note b{color:var(--ink)}
+  .posters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .poster{display:block;min-height:132px;text-decoration:none;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .2s ease,border-color .2s ease}
+  .poster:hover,.poster:focus-visible{transform:translateY(-3px);border-color:var(--accent);outline:none}
+  .poster:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+  .poster .poster-kicker{font-size:.68rem;text-transform:uppercase;letter-spacing:1.4px;color:var(--accent);font-weight:800}
+  .poster h3{margin:8px 0 6px;font-size:1.02rem;line-height:1.3}
+  .poster p{margin:0;font-size:.86rem;line-height:1.5;color:var(--muted)}
+  .poster .poster-go{display:block;margin-top:10px;font-size:.8rem;font-weight:700;color:var(--accent)}
+  @media (max-width:760px){.posters{grid-template-columns:1fr}.poster{min-height:0}.project-wall{margin-top:14px}}
+
   .desk{position:absolute;width:132px;text-align:center;cursor:pointer;background:none;border:none;color:inherit;font:inherit;padding:0}
   .desk:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:10px}
   .desk .table{display:block;height:44px;border-radius:9px;background:linear-gradient(180deg,#3a4258,#2c3247);border:1px solid #454f6b;position:relative;box-shadow:0 10px 20px rgba(0,0,0,.35)}
@@ -233,6 +250,30 @@
       <div id="toasts" aria-live="polite"></div>
       <div class="infocard" id="infocard" hidden></div>
     </div>
+    <section class="project-wall" id="project-wall" aria-label="Project wall">
+      <h2>The project wall</h2>
+      <p class="wall-note">The crew above is a <b>fictional demo</b>. The posters below are <b>real projects</b> — open one to see the actual work.</p>
+      <div class="posters">
+        <a class="poster" data-project="recipe-atlas" href="https://recipe-atlas-taupe.vercel.app" target="_blank" rel="noopener">
+          <span class="poster-kicker">Live project</span>
+          <h3>Recipe Atlas</h3>
+          <p>Follow one ingredient across the world, stop by stop, and see how each place used it.</p>
+          <span class="poster-go">Open Recipe Atlas ↗</span>
+        </a>
+        <a class="poster" data-project="i-hate-trains" href="https://i-hate-trains-aaryan0909s-projects.vercel.app" target="_blank" rel="noopener">
+          <span class="poster-kicker">Live project</span>
+          <h3>I Hate Trains</h3>
+          <p>A free companion for anxious transit riders: breathe, ground, and ride with a plan.</p>
+          <span class="poster-go">Open I Hate Trains ↗</span>
+        </a>
+        <a class="poster" data-project="toronto-transit" href="https://toronto-transit-data-platform.vercel.app" target="_blank" rel="noopener">
+          <span class="poster-kicker">Live project</span>
+          <h3>Toronto Transit Data Platform</h3>
+          <p>Toronto subway delays by line and station, from open city data.</p>
+          <span class="poster-go">Open the transit platform ↗</span>
+        </a>
+      </div>
+    </section>
   </section>
 
   <aside>
