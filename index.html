@@ -156,6 +156,38 @@
   @media (min-width:761px){.desk .avatar{display:none}.desk .plate{display:none}}
   @media (max-width:760px){#chars{display:none}.plaza{display:none}}
 
+
+  /* ---------- walk the office yourself: visitor avatar ---------- */
+  .walkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;margin:0 0 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:.84rem;color:var(--muted)}
+  .walkbar b{color:var(--ink)}
+  .walkbar button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:0 14px;min-height:48px;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+  .walkbar button:hover,.walkbar button:focus-visible{border-color:var(--accent);outline:none}
+  .walkbar button:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+  .walkbar .walkhint{flex:1 1 100%}
+  .dpad{display:none;gap:8px;align-items:center}
+  .dpad button{min-width:48px;padding:0;font-size:1.1rem}
+  .visitor{position:absolute;width:58px;transform:translate(-50%,-100%);z-index:5;pointer-events:none;text-align:center}
+  .visitor .pill-you{display:block;width:max-content;margin:0 auto 5px;padding:3px 10px;font-size:.68rem;font-weight:800;letter-spacing:.3px;color:#1c1503;background:linear-gradient(180deg,#ffd166,#ffb454);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .visitor svg{width:100%;height:auto;display:block;filter:drop-shadow(0 5px 5px rgba(0,0,0,.4))}
+  .visitor.walking .vbob{animation:walkbob .32s ease-in-out infinite alternate}
+  .visitor:focus-visible{outline:2px solid var(--accent);outline-offset:8px;border-radius:12px}
+  .wall-door{position:absolute;left:50%;transform:translateX(-50%);bottom:2px;z-index:5;background:var(--panel2);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;font-size:.78rem;font-weight:700;color:var(--accent);white-space:nowrap;pointer-events:none}
+  .walkprompt{position:absolute;width:280px;background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:14px;box-shadow:0 16px 40px rgba(0,0,0,.55);z-index:41}
+  .walkprompt h3{margin:0 0 4px;font-size:.95rem}
+  .walkprompt p{margin:0 0 10px;font-size:.84rem;line-height:1.45;color:var(--muted)}
+  .walkprompt .wp-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--muted);font-size:1.05rem;cursor:pointer;line-height:1;padding:4px;min-width:44px;min-height:44px}
+  .walkprompt button.wp-btn{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:0 12px;min-height:48px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;margin-top:8px}
+  .walkprompt button.wp-btn:hover,.walkprompt button.wp-btn:focus-visible{border-color:var(--accent);outline:none}
+  @media (max-width:760px){
+    .dpad{display:flex}
+    .wall-door{position:static;transform:none;margin-top:12px;text-align:center}
+    .visitor{width:52px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .visitor{transition:none!important}
+    .visitor.walking .vbob{animation:none}
+  }
+
   /* ---------- side rail ---------- */
   aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
   @media (max-width:900px){aside{border-left:none;border-top:1px solid var(--line)}}
@@ -237,6 +269,19 @@
 <main>
   <section class="stage" aria-label="Office floor">
     <div class="statusbar" id="statusbar" aria-live="polite"></div>
+    <div class="walkbar" id="walkbar" aria-label="Walk the office controls">
+      <span class="walkhint" id="walkhint"><b>Walk the office yourself.</b> You are the visitor in gold. Use WASD or arrow keys, or tap the floor to walk. Walk up to an agent for their card, to the plaza to gather the crew, or to the project-wall door at the bottom of the floor.</span>
+      <button type="button" data-walkto="adam">Visit Adam</button>
+      <button type="button" data-walkto="plaza">Go to plaza</button>
+      <button type="button" data-walkto="wall">Go to project wall</button>
+      <button type="button" data-walkto="entrance">Back to entrance</button>
+      <span class="dpad" aria-label="Walk with buttons">
+        <button type="button" data-step="0,-48" aria-label="Walk up">↑</button>
+        <button type="button" data-step="-48,0" aria-label="Walk left">←</button>
+        <button type="button" data-step="48,0" aria-label="Walk right">→</button>
+        <button type="button" data-step="0,48" aria-label="Walk down">↓</button>
+      </span>
+    </div>
     <div class="floor" id="floor">
       <div class="board"><b>Today on the board</b><span id="boardLine">Ship things. Keep it honest.</span></div>
       <div id="zones"></div>
@@ -249,6 +294,9 @@
       <div id="chars"></div>
       <div id="toasts" aria-live="polite"></div>
       <div class="infocard" id="infocard" hidden></div>
+      <div class="visitor" id="visitor" tabindex="0" role="button" aria-label="You, the visitor. Use arrow keys or WASD to walk, or tap the floor. Walk up to an agent for their card."><span class="pill-you">You</span><div class="vbob"><svg viewBox="0 0 48 84" aria-hidden="true"><g><rect x="17.6" y="62" width="5.2" height="14" rx="2" fill="#262c3d"/></g><g><rect x="25.2" y="62" width="5.2" height="14" rx="2" fill="#262c3d"/></g><rect x="13" y="36" width="22" height="28" rx="7" fill="#ffb454"/><circle cx="24" cy="23" r="12" fill="#f2c49b"/><path d="M12 22a12 12 0 0 1 24 0z" fill="#2e2a26"/><circle cx="19.6" cy="23.5" r="1.5" fill="#23242c"/><circle cx="28.4" cy="23.5" r="1.5" fill="#23242c"/><path d="M20.4 28.6q3.6 2.8 7.2 0" stroke="#23242c" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div></div>
+      <div class="wall-door" id="wall-door">🚪 Project wall · walk here</div>
+      <div class="walkprompt" id="walkprompt" hidden></div>
     </div>
     <section class="project-wall" id="project-wall" aria-label="Project wall">
       <h2>The project wall</h2>
@@ -540,6 +588,7 @@ function positionChars(){
   AGENTS.forEach(a=>{
     const c = chars[a.id], s = state[a.id];
     if (!c || s.walking) return;
+    if (s.visitorGather) return;
     const spot = spotOf[a.id];
     if (spot){
       const cx = parseFloat(c.style.left) || 0, cy = parseFloat(c.style.top) || 0;
@@ -716,7 +765,7 @@ function updateStatusbar(){
     dot("var(--amber)") + "<b>" + counts["needs-input"] + "</b>&nbsp;needs input &nbsp;·&nbsp;" +
     dot("var(--blue)") + "<b>" + counts.done + "</b>&nbsp;done &nbsp;·&nbsp;" +
     dot("#7a8499") + "<b>" + counts.resting + "</b>&nbsp;resting" +
-    '<span class="hint">Click any character to see their card</span>';
+    '<span class="hint">Click any character to see their card · Walk: WASD / arrows or tap the floor</span>';
 }
 
 function showDetail(id, announce){
@@ -868,6 +917,166 @@ if (!reduceMotion){
   }, 50000);
   setTimeout(hireNext, 30000);
 }
+
+/* ---------- walk the office yourself: visitor avatar ----------
+   You drive a gold visitor. Desktop: WASD / arrow keys. Phone: tap the
+   floor (or the on-screen arrows in the walk bar). Proximity reuses the
+   shipped info-card pattern (popCard/showDetail), the plaza gathering
+   reuses walkTo/sendHome, and the wall prompt links to the shipped
+   posters below the floor. No dialogues, no new data, fictional demo. */
+const visitorEl = document.getElementById("visitor");
+const walkHintEl = document.getElementById("walkhint");
+const walkPromptEl = document.getElementById("walkprompt");
+const floorEl2 = document.getElementById("floor");
+const visitor = { x: 0, y: 0, cardId: null, gathered: [], inPlaza: false, inWall: false, timer: null };
+function visitorHint(t){ if (walkHintEl) walkHintEl.innerHTML = "<b>Walk the office yourself.</b> " + t; }
+function agentAnchor(id){
+  const f = floorEl2.getBoundingClientRect();
+  if (window.matchMedia("(min-width:761px)").matches && chars[id] && chars[id].style.left){
+    return { x: parseFloat(chars[id].style.left), y: parseFloat(chars[id].style.top) };
+  }
+  const el = state[id] && state[id].el;
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left - f.left + r.width / 2, y: r.top - f.top + r.height / 2 };
+}
+function plazaZone(){
+  const p = document.getElementById("plaza");
+  if (!p || !p.offsetWidth) return null;
+  const f = floorEl2.getBoundingClientRect(), r = p.getBoundingClientRect();
+  return { x: r.left - f.left + r.width / 2, y: r.top - f.top + r.height / 2, rx: r.width / 2, ry: r.height / 2 };
+}
+function moveVisitor(x, y){
+  const f = floorEl2;
+  const cx = Math.min(Math.max(x, 32), Math.max(f.clientWidth - 32, 32));
+  const cy = Math.min(Math.max(y, 90), Math.max(f.clientHeight - 24, 90));
+  const dx = cx - visitor.x, dy = cy - visitor.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  visitor.x = cx; visitor.y = cy;
+  if (!reduceMotion){
+    visitorEl.style.transition = "left " + Math.min(Math.max(dist / 550, 0.25), 1.4).toFixed(2) + "s ease-in-out, top " + Math.min(Math.max(dist / 550, 0.25), 1.4).toFixed(2) + "s ease-in-out";
+    visitorEl.classList.add("walking");
+  }
+  visitorEl.style.left = cx + "px"; visitorEl.style.top = cy + "px";
+  clearTimeout(visitor.timer);
+  const delay = reduceMotion ? 0 : Math.min(Math.max(dist / 550, 0.25), 1.4) * 1000 + 60;
+  visitor.timer = setTimeout(()=>{ visitorEl.classList.remove("walking"); checkProximity(); }, delay);
+}
+function stepVisitor(dx, dy){ moveVisitor(visitor.x + dx, visitor.y + dy); }
+function gatherAroundVisitor(){
+  const near = AGENTS.map(a=>{ const an = agentAnchor(a.id); return an ? { a: a, d: Math.hypot(an.x - visitor.x, an.y - visitor.y) } : null; })
+    .filter(Boolean).sort((p, q)=> p.d - q.d)
+    .filter(p=> !state[p.a.id].walking && state[p.a.id].status !== "needs-input" && !state[p.a.id].visitorGather)
+    .slice(0, 3);
+  near.forEach((p, i)=>{
+    const ang = -Math.PI / 2 + (near.length === 1 ? 0 : (i / (near.length - 1) - 0.5) * Math.PI * 0.9);
+    const tx = Math.min(Math.max(visitor.x + Math.cos(ang) * 100, 40), Math.max(floorEl2.clientWidth - 40, 40));
+    const ty = Math.min(Math.max(visitor.y + Math.sin(ang) * 70, 100), Math.max(floorEl2.clientHeight - 30, 100));
+    state[p.a.id].visitorGather = true; state[p.a.id].away = true;
+    visitor.gathered.push(p.a.id);
+    walkTo(p.a.id, tx, ty, ()=>{});
+    feed(p.a.name, "Joined you at the plaza.", "note");
+  });
+  if (near.length) visitorHint("At the plaza — " + near.map(p=> p.a.name).join(", ") + " gathered around you. Walk away and they head back to their desks.");
+}
+function releaseGather(){
+  visitor.gathered.forEach(id=>{
+    if (state[id]){ state[id].visitorGather = false; sendHome(id); }
+  });
+  visitor.gathered = [];
+}
+function showWallPrompt(){
+  const posters = [...document.querySelectorAll(".poster")];
+  walkPromptEl.innerHTML = '<button class="wp-close" aria-label="Close project wall prompt">×</button>' +
+    '<h3>Project wall</h3><p>You walked to the wall. The crew above is a fictional demo; these posters are real projects. Open one, or scroll down to the wall itself.</p>' +
+    posters.map(p=> '<button type="button" class="wp-btn" data-href="' + p.getAttribute("href") + '">Open ' + p.querySelector("h3").textContent + ' ↗</button>').join("") +
+    '<button type="button" class="wp-btn" data-scroll="1">Scroll to the project wall ↓</button>';
+  walkPromptEl.hidden = false;
+  if (window.matchMedia("(max-width:760px)").matches){
+    walkPromptEl.style.left = "8px"; walkPromptEl.style.right = "8px";
+    walkPromptEl.style.top = ""; walkPromptEl.style.bottom = "8px"; walkPromptEl.style.width = "auto";
+  } else {
+    walkPromptEl.style.right = ""; walkPromptEl.style.bottom = ""; walkPromptEl.style.width = "280px";
+    const w = 280, h = walkPromptEl.offsetHeight || 220;
+    let left = Math.min(Math.max(visitor.x - w / 2, 8), Math.max(floorEl2.clientWidth - w - 8, 8));
+    let top = visitor.y - h - 100;
+    if (top < 8) top = visitor.y + 16;
+    walkPromptEl.style.left = left + "px"; walkPromptEl.style.top = Math.min(top, Math.max(floorEl2.clientHeight - h - 8, 8)) + "px";
+  }
+  visitorHint("At the project wall — pick a poster to open it, or scroll down to the wall itself.");
+}
+function hideWallPrompt(){ walkPromptEl.hidden = true; }
+walkPromptEl.addEventListener("click", e=>{
+  if (e.target.classList.contains("wp-close")){ hideWallPrompt(); return; }
+  const btn = e.target.closest("[data-href]");
+  if (btn){ window.open(btn.getAttribute("data-href"), "_blank", "noopener"); return; }
+  if (e.target.closest("[data-scroll]")){ document.getElementById("project-wall").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); }
+});
+function checkProximity(){
+  const f = floorEl2;
+  let best = null, bestD = Infinity;
+  AGENTS.forEach(a=>{
+    const an = agentAnchor(a.id);
+    if (!an) return;
+    const d = Math.hypot(an.x - visitor.x, an.y - visitor.y);
+    if (d < bestD){ bestD = d; best = a; }
+  });
+  const near = window.matchMedia("(max-width:760px)").matches ? 150 : 120;
+  if (best && bestD <= near){
+    if (visitor.cardId !== best.id){
+      visitor.cardId = best.id;
+      showDetail(best.id, false); popCard(best.id, true);
+      visitorHint("Near " + best.name + " (" + best.role + ") — their card is open. Walk away and it closes.");
+    }
+  } else if (visitor.cardId){
+    const an = agentAnchor(visitor.cardId);
+    const d = an ? Math.hypot(an.x - visitor.x, an.y - visitor.y) : Infinity;
+    if (d > near + 40){ hideCard(); visitor.cardId = null; }
+  }
+  const pz = plazaZone();
+  const inWall = visitor.y >= f.clientHeight - 70 && Math.abs(visitor.x - f.clientWidth / 2) <= 170;
+  const inPlaza = (pz ? (Math.pow((visitor.x - pz.x) / pz.rx, 2) + Math.pow((visitor.y - pz.y) / pz.ry, 2) <= 1)
+                     : (visitor.y >= f.clientHeight - 190 && visitor.y < f.clientHeight - 70)) && !inWall;
+  if (inPlaza && !visitor.inPlaza){ visitor.inPlaza = true; gatherAroundVisitor(); }
+  else if (!inPlaza && visitor.inPlaza){ visitor.inPlaza = false; releaseGather(); if (!visitor.cardId) visitorHint("Use WASD or arrow keys, or tap the floor to walk. Walk up to an agent for their card, to the plaza to gather the crew, or to the project-wall door at the bottom of the floor."); }
+  if (inWall && !visitor.inWall){ visitor.inWall = true; showWallPrompt(); }
+  else if (!inWall && visitor.inWall){ visitor.inWall = false; hideWallPrompt(); }
+}
+document.addEventListener("keydown", e=>{
+  if (e.target && e.target.matches && e.target.matches("input,select,textarea")) return;
+  const k = (e.key || "").toLowerCase();
+  const dirs = { arrowup: [0, -48], arrowdown: [0, 48], arrowleft: [-48, 0], arrowright: [48, 0], w: [0, -48], s: [0, 48], a: [-48, 0], d: [48, 0] };
+  if (k in dirs){ e.preventDefault(); stepVisitor(dirs[k][0], dirs[k][1]); return; }
+  if (e.key === "Enter" && visitor.inWall && !walkPromptEl.hidden){
+    const first = walkPromptEl.querySelector(".wp-btn");
+    if (first) first.focus();
+  }
+});
+floorEl2.addEventListener("click", e=>{
+  if (e.target.closest && e.target.closest(".desk,.char,.infocard,.walkprompt,.visitor,.wall-door,button,a")) return;
+  if (!(e.target.id === "floor" || (e.target.classList && (e.target.classList.contains("rug") || e.target.id === "plaza" || e.target.classList.contains("plaza-label"))))) return;
+  const r = floorEl2.getBoundingClientRect();
+  moveVisitor(e.clientX - r.left, e.clientY - r.top);
+});
+document.getElementById("walkbar").addEventListener("click", e=>{
+  const w = e.target.closest("[data-walkto]");
+  if (w){
+    const t = w.getAttribute("data-walkto");
+    if (t === "entrance"){ moveVisitor(floorEl2.clientWidth / 2, 150); return; }
+    if (t === "plaza"){ const pz = plazaZone(); if (pz) moveVisitor(pz.x, pz.y); else moveVisitor(floorEl2.clientWidth / 2, floorEl2.clientHeight - 120); return; }
+    if (t === "wall"){ moveVisitor(floorEl2.clientWidth / 2, floorEl2.clientHeight - 40); return; }
+    const an = agentAnchor(t);
+    if (an) moveVisitor(an.x + 72, an.y);
+    return;
+  }
+  const st = e.target.closest("[data-step]");
+  if (st){ const parts = st.getAttribute("data-step").split(","); stepVisitor(parseInt(parts[0], 10), parseInt(parts[1], 10)); }
+});
+visitor.x = floorEl2.clientWidth / 2; visitor.y = 150;
+visitorEl.style.left = visitor.x + "px"; visitorEl.style.top = visitor.y + "px";
+setInterval(checkProximity, 4000);
+window.addEventListener("resize", ()=>{ visitor.x = Math.min(visitor.x, Math.max(floorEl2.clientWidth - 32, 32)); visitor.y = Math.min(visitor.y, Math.max(floorEl2.clientHeight - 24, 90)); visitorEl.style.left = visitor.x + "px"; visitorEl.style.top = visitor.y + "px"; });
+
 setInterval(()=>{ document.getElementById("boardLine").textContent = BOARD[Math.floor(Math.random()*BOARD.length)]; }, 45000);
 </script>
 </body>
