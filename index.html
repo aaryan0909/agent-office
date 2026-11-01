@@ -75,6 +75,9 @@
   .desk.working .table::after{background:#10331f;box-shadow:0 0 12px rgba(61,220,132,.5) inset}
   .desk.needs-input .table::after{background:#3a2c07;box-shadow:0 0 12px rgba(255,200,87,.55) inset}
   .desk.done .table::after{background:#12293f}
+  .desk.away{opacity:.55}
+  .desk.away.working .table::after{background:#12202e;box-shadow:none}
+  .desk.away.working .avatar{box-shadow:none}
   .avatar{width:46px;height:46px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.05rem;color:#12131a;border:3px solid var(--line);position:relative;transition:transform .3s;overflow:hidden}
   .avatar svg{width:92%;height:92%;display:block}
   .desk.working .avatar{box-shadow:0 0 0 3px rgba(61,220,132,.25),0 0 22px rgba(61,220,132,.35)}
@@ -450,7 +453,7 @@ function avatarSVG(a){
 }
 
 const state = {};
-AGENTS.forEach((a,i)=>{ state[a.id] = { agent:a, status: i===1 ? "needs-input" : "working", taskIdx:0, walking:false, away:false }; });
+AGENTS.forEach((a,i)=>{ state[a.id] = { agent:a, status: i===1 ? "needs-input" : "working", taskIdx:0, walking:false, away:false, awayWhere:null }; });
 
 /* ---------- dynamic layout: the floor grows with the crew ---------- */
 function layout(){
@@ -505,7 +508,7 @@ function hireNext(){
   if (hired >= POOL.length) return;
   const p = POOL[hired];
   AGENTS.push(p);
-  state[p.id] = { agent:p, status:"working", taskIdx:0, walking:false, away:false };
+  state[p.id] = { agent:p, status:"working", taskIdx:0, walking:false, away:false, awayWhere:null };
   layout(); renderDesks(); buildChars();
   toast("<b>" + p.name + "</b> joined the office. Grove scouted a new " + p.role + ".");
   feed("Grove", "Hired " + p.name + " · " + p.role + ". The floor grows.", "note");
@@ -593,7 +596,7 @@ function positionChars(){
     if (spot){
       const cx = parseFloat(c.style.left) || 0, cy = parseFloat(c.style.top) || 0;
       if (Math.abs(cx - spot.x) > 6 || Math.abs(cy - spot.y) > 6){
-        s.away = true; s.plaza = true;
+        s.away = true; s.awayWhere = "plaza"; s.plaza = true;
         walkTo(a.id, spot.x, spot.y, ()=>{});
       }
       c.classList.remove("needshop","flip");
@@ -611,6 +614,7 @@ function positionChars(){
     c.classList.remove("flip");
   });
   if (typeof cardFor !== "undefined" && cardFor) placeCard(cardFor);
+  syncAway();
 }
 
 /* an arc of rest spots around the plaza's ellipse, one per resting agent */
@@ -665,8 +669,8 @@ function laneY(zone){
 function sendHome(id){
   const s = state[id];
   const h = charHome(id);
-  if (h) walkTo(id, h.x, h.y, ()=>{ s.away = false; positionChars(); });
-  else s.away = false;
+  if (h) walkTo(id, h.x, h.y, ()=>{ s.away = false; s.awayWhere = null; positionChars(); });
+  else { s.away = false; s.awayWhere = null; syncAway(); }
 }
 
 function wander(){
@@ -682,19 +686,23 @@ function wander(){
   if (roll < 0.35){
     const coffee = document.querySelector(".coffee-corner");
     target = { x: coffee.offsetLeft + coffee.offsetWidth/2, y: coffee.offsetTop + 6 };
+    s.awayWhere = "coffee";
   } else if (roll < 0.7){
     /* visit a colleague: stand in the lane in front of their desk, facing them */
     const others = AGENTS.filter(o=> o.id !== a.id && state[o.id].el);
     const o = others[Math.floor(Math.random()*others.length)];
     const h = charHome(o.id);
     target = { x: Math.min(Math.max(h.x, 50), f.clientWidth - 50), y: laneY(o.zone) };
+    s.awayWhere = { visit: o.name };
   } else {
     /* stroll along a random row's lane */
     const zones = [...new Set(AGENTS.map(x=>x.zone))];
     const z = zones[Math.floor(Math.random()*zones.length)];
     target = { x: f.clientWidth * (0.1 + Math.random()*0.75), y: laneY(z) };
+    s.awayWhere = "stroll";
   }
   s.away = true;
+  syncAway();
   walkTo(a.id, target.x, target.y, ()=>{
     setTimeout(()=> sendHome(a.id), pause);
   });
@@ -722,14 +730,40 @@ function feed(agentName, text, cls){
 
 function statusMeta(key){ return STATES.find(s=>s.key===key); }
 
+/* What the desk card says when its character is out on the floor: the desk
+   must not keep claiming "Working" with a green glow while the body is at the
+   coffee corner, visiting a colleague, gathered at the plaza, or strolling. */
+function awayLabel(s){
+  if (s.awayWhere === "coffee") return "Out · grabbing coffee";
+  if (s.awayWhere && s.awayWhere.visit) return "Out · visiting " + s.awayWhere.visit;
+  if (s.awayWhere === "plaza") return "Out · at the plaza";
+  if (s.awayWhere === "stroll") return "Out · on a stroll";
+  return "Out";
+}
+function deskLabel(s){ return s.away ? awayLabel(s) : statusMeta(s.status).label; }
+function syncAway(){
+  AGENTS.forEach(a=>{
+    const s = state[a.id], btn = s.el;
+    if (!btn) return;
+    btn.classList.toggle("away", !!s.away);
+    const sw = btn.querySelector(".statusword");
+    if (sw){
+      sw.textContent = deskLabel(s);
+      sw.style.color = s.away ? "var(--muted)" : s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
+    }
+    btn.setAttribute("aria-label", a.name + ", " + a.role + ", status " + deskLabel(s));
+  });
+  updateStatusbar();
+}
+
 function renderDesks(){
   desksEl.innerHTML = "";
   AGENTS.forEach(a=>{
     const s = state[a.id];
     const btn = document.createElement("button");
-    btn.className = "desk " + s.status;
+    btn.className = "desk " + s.status + (s.away ? " away" : "");
     btn.style.left = a.desk.left; btn.style.top = a.desk.top;
-    btn.setAttribute("aria-label", a.name + ", " + a.role + ", status " + statusMeta(s.status).label);
+    btn.setAttribute("aria-label", a.name + ", " + a.role + ", status " + deskLabel(s));
     btn.innerHTML =
       '<span class="avatar" style="background:' + a.color + '26;border-color:' + a.color + '">' + avatarSVG(a) +
         '<span class="dot"></span></span>' +
@@ -742,8 +776,8 @@ function renderDesks(){
       '</span>';
     btn.querySelector(".task").textContent = a.tasks[s.taskIdx % a.tasks.length];
     const sw = btn.querySelector(".statusword");
-    sw.textContent = statusMeta(s.status).label;
-    sw.style.color = s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
+    sw.textContent = deskLabel(s);
+    sw.style.color = s.away ? "var(--muted)" : s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
     btn.addEventListener("click", ()=> showDetail(a.id, true));
     desksEl.appendChild(btn);
     s.el = btn;
@@ -752,19 +786,21 @@ function renderDesks(){
   updateStatusbar();
   syncPills();
   positionChars();
+  syncAway();
 }
 
 function updateStatusbar(){
   const sb = document.getElementById("statusbar");
   if (!sb) return;
-  const counts = { "working":0, "needs-input":0, "done":0, "resting":0 };
-  AGENTS.forEach(a=>{ counts[state[a.id].status]++; });
+  const counts = { "working":0, "needs-input":0, "done":0, "resting":0, "out":0 };
+  AGENTS.forEach(a=>{ if (state[a.id].away) counts.out++; else counts[state[a.id].status]++; });
   const dot = c => '<span style="color:' + c + '">●</span> ';
   sb.innerHTML =
     dot("var(--green)") + "<b>" + counts.working + "</b>&nbsp;working &nbsp;·&nbsp;" +
     dot("var(--amber)") + "<b>" + counts["needs-input"] + "</b>&nbsp;needs input &nbsp;·&nbsp;" +
     dot("var(--blue)") + "<b>" + counts.done + "</b>&nbsp;done &nbsp;·&nbsp;" +
     dot("#7a8499") + "<b>" + counts.resting + "</b>&nbsp;resting" +
+    (counts.out ? " &nbsp;·&nbsp;" + dot("#7a8499") + "<b>" + counts.out + "</b>&nbsp;out" : "") +
     '<span class="hint">Click any character to see their card · Walk: WASD / arrows or tap the floor</span>';
 }
 
@@ -778,8 +814,8 @@ function showDetail(id, announce){
   const h = document.createElement("h3"); h.textContent = a.name;
   const r = document.createElement("div"); r.textContent = a.role;
   const st = document.createElement("div"); st.className = "status";
-  st.textContent = "Status: " + statusMeta(s.status).label;
-  st.style.color = s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
+  st.textContent = "Status: " + deskLabel(s);
+  st.style.color = s.away ? "var(--muted)" : s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
   const t = document.createElement("p"); t.style.margin = "8px 0 0";
   t.textContent = "On the desk: " + a.tasks[s.taskIdx % a.tasks.length] + ".";
   detailEl.append(h, r, st, t);
@@ -794,12 +830,12 @@ function popCard(id, sticky){
   const s = state[id], a = s && s.agent;
   if (!a) return;
   cardFor = id;
-  const col = s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
+  const col = s.away ? "var(--muted)" : s.status==="working" ? "var(--green)" : s.status==="needs-input" ? "var(--amber)" : s.status==="done" ? "var(--blue)" : "var(--muted)";
   cardEl.innerHTML =
     '<button class="ic-close" aria-label="Close card">×</button>' +
     '<div class="ic-head"><span class="ic-av" style="background:' + a.color + '26;border-color:' + a.color + '">' + avatarSVG(a) + '</span>' +
     '<span><span class="ic-name">' + a.name + '</span><span class="ic-role">' + a.role + '</span></span></div>' +
-    '<div class="ic-status" style="color:' + col + '">● ' + statusMeta(s.status).label + '</div>' +
+    '<div class="ic-status" style="color:' + col + '">● ' + deskLabel(s) + '</div>' +
     '<div class="ic-task">On the desk: ' + a.tasks[s.taskIdx % a.tasks.length] + '.</div>';
   cardEl.hidden = false;
   placeCard(id);
@@ -972,11 +1008,12 @@ function gatherAroundVisitor(){
     const ang = -Math.PI / 2 + (near.length === 1 ? 0 : (i / (near.length - 1) - 0.5) * Math.PI * 0.9);
     const tx = Math.min(Math.max(visitor.x + Math.cos(ang) * 100, 40), Math.max(floorEl2.clientWidth - 40, 40));
     const ty = Math.min(Math.max(visitor.y + Math.sin(ang) * 70, 100), Math.max(floorEl2.clientHeight - 30, 100));
-    state[p.a.id].visitorGather = true; state[p.a.id].away = true;
+    state[p.a.id].visitorGather = true; state[p.a.id].away = true; state[p.a.id].awayWhere = "plaza";
     visitor.gathered.push(p.a.id);
     walkTo(p.a.id, tx, ty, ()=>{});
     feed(p.a.name, "Joined you at the plaza.", "note");
   });
+  syncAway();
   if (near.length) visitorHint("At the plaza — " + near.map(p=> p.a.name).join(", ") + " gathered around you. Walk away and they head back to their desks.");
 }
 function releaseGather(){
