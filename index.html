@@ -113,15 +113,32 @@
   /* ---------- floating name pills: the character's name floats above their
      head, colour-coded by status. Replaces the under-desk text plates that
      used to get clipped by the row above. ---------- */
-  .char .pill{display:block;width:max-content;max-width:130px;margin:0 auto 5px;padding:3px 10px;font-size:.68rem;font-weight:700;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);background:rgba(14,18,26,.92);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-  .char .pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7a8499;margin-right:6px;vertical-align:1px}
-  .char.working .pill::before{background:var(--green)}
-  .char.needs-input .pill::before{background:var(--amber)}
-  .char.done .pill::before{background:var(--blue)}
-  .char.resting .pill::before{background:#7a8499}
+  .char .pill, .stripchar .pill{display:block;width:max-content;max-width:130px;margin:0 auto 5px;padding:3px 10px;font-size:.68rem;font-weight:700;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);background:rgba(14,18,26,.92);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .char .pill::before, .stripchar .pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7a8499;margin-right:6px;vertical-align:1px}
+  .char.working .pill::before, .stripchar.working .pill::before{background:var(--green)}
+  .char.needs-input .pill::before, .stripchar.needs-input .pill::before{background:var(--amber)}
+  .char.done .pill::before, .stripchar.done .pill::before{background:var(--blue)}
+  .char.resting .pill::before, .stripchar.resting .pill::before{background:#7a8499}
   /* ---------- central plaza: resting agents gather here instead of sitting alone ---------- */
   .plaza{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;width:min(680px,88%);height:160px;border-radius:50%;border:1px dashed rgba(255,255,255,.12);background:radial-gradient(ellipse at center,rgba(255,180,84,.06),transparent 70%);pointer-events:none}
   .plaza-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.72rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.85;white-space:nowrap}
+  /* ---------- phone plaza strip: the community centre, on phones ----------
+     Under 760px #chars and .plaza are display:none, so the phone reader
+     never sees a character. The strip brings the plaza back as one
+     swipeable row of whoever is out and about (wanderers + resters).
+     Desktop never shows it: the floor itself is the plaza there. */
+  .plazastrip{display:none}
+  .strip-head{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+  .strip-label{font-size:.72rem;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+  .strip-hint{font-size:.76rem;color:var(--muted)}
+  .striprow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 8px;scrollbar-width:none}
+  .striprow::-webkit-scrollbar{display:none}
+  .stripchar{flex:0 0 auto;width:64px;scroll-snap-align:start;background:none;border:none;color:inherit;font:inherit;padding:2px 0 0;cursor:pointer}
+  .stripchar:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:10px}
+  .stripchar .pill{max-width:64px;margin-bottom:4px;padding:3px 8px;font-size:.66rem}
+  .stripchar .pill::before{margin-right:5px}
+  .stripchar svg{width:44px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 5px 5px rgba(0,0,0,.4))}
+  .strip-empty{font-size:.8rem;color:var(--muted);margin:4px 2px 0;line-height:1.45}
   /* ---------- status strip ---------- */
   .statusbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:9px 14px;margin:0 0 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-size:.82rem;color:var(--muted)}
   .statusbar b{color:var(--ink)}
@@ -144,7 +161,7 @@
   /* ---------- characters (Mii-inspired) ---------- */
   #chars{position:absolute;inset:0;pointer-events:none;z-index:4}
   .char{position:absolute;width:58px;transform:translate(-50%,-100%);transition:left 3.4s ease-in-out,top 3.4s ease-in-out}
-  .char .bob{animation:idle 2.6s ease-in-out infinite}
+  .char .bob, .stripchar .bob{animation:idle 2.6s ease-in-out infinite}
   .char svg{width:100%;height:auto;display:block;filter:drop-shadow(0 5px 5px rgba(0,0,0,.4))}
   .char.walking .bob{animation:walkbob .32s ease-in-out infinite alternate}
   .char.walking .legL,.char.walking .legR{transform-box:fill-box;transform-origin:50% 0%}
@@ -241,6 +258,7 @@
     .stage{padding:12px}
     .floor{height:auto;padding:14px 12px 12px;display:flex;flex-direction:column}
     .board{position:static;transform:none;width:100%;min-width:0;margin-bottom:14px}
+    .plazastrip{display:block;margin:0 0 14px}
     .rug,.zone-label,.plant{display:none}
     #desks{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px}
     .desk{position:relative;left:auto!important;top:auto!important;width:auto}
@@ -259,7 +277,7 @@
     .working .dot{animation:none}
     .desk:hover .avatar{transform:none}
     .char{transition:none}
-    .char .bob{animation:none}
+    .char .bob, .stripchar .bob{animation:none}
   }
 </style>
 </head>
@@ -287,6 +305,11 @@
     </div>
     <div class="floor" id="floor">
       <div class="board"><b>Today on the board</b><span id="boardLine">Ship things. Keep it honest.</span></div>
+      <div class="plazastrip" id="plazastrip" aria-label="Plaza strip — who is on a break">
+        <div class="strip-head"><span class="strip-label">Plaza · where the crew takes five</span><span class="strip-hint">Tap anyone to meet them</span></div>
+        <div class="striprow" id="striprow"></div>
+        <p class="strip-empty" id="stripempty">Nobody's on a break right now — the crew is at their desks.</p>
+      </div>
       <div id="zones"></div>
       <span class="plant" style="left:14px;top:14px">🪴</span>
       <span class="plant" style="right:14px;top:60px">🌿</span>
@@ -754,6 +777,45 @@ function syncAway(){
     btn.setAttribute("aria-label", a.name + ", " + a.role + ", status " + deskLabel(s));
   });
   updateStatusbar();
+  syncStrip();
+}
+
+/* ---------- phone plaza strip: whoever is out and about, in one swipeable
+   row. The strip IS the plaza on phones (#chars/.plaza are display:none
+   there). Membership = away (wandering, visiting, at the plaza, on a
+   stroll, gathered) or resting. Rebuilds only when the member set changes,
+   so a visitor tabbing through the chips never loses focus to a rebuild;
+   status/aria updates happen in place on every sync. */
+var stripSig = "";
+function stripMembers(){
+  return AGENTS.filter(a=> state[a.id].away || state[a.id].status === "resting");
+}
+function syncStrip(){
+  var row = document.getElementById("striprow");
+  var empty = document.getElementById("stripempty");
+  if (!row) return;
+  var members = stripMembers();
+  var sig = members.map(a=> a.id).join(",");
+  if (sig !== stripSig){
+    stripSig = sig;
+    row.innerHTML = "";
+    members.forEach(a=>{
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "stripchar " + state[a.id].status;
+      b.setAttribute("data-agent", a.id);
+      b.innerHTML = '<span class="pill">' + a.name + '</span><span class="bob">' + charSVG(a) + '</span>';
+      b.addEventListener("click", ()=> showDetail(a.id, true));
+      row.appendChild(b);
+    });
+    if (empty) empty.hidden = members.length > 0;
+  }
+  members.forEach(a=>{
+    var b = row.querySelector('[data-agent="' + a.id + '"]');
+    if (!b) return;
+    b.className = "stripchar " + state[a.id].status;
+    b.setAttribute("aria-label", a.name + ", " + a.role + ", " + deskLabel(state[a.id]) + " · open info card");
+  });
 }
 
 function renderDesks(){
