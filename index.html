@@ -578,6 +578,10 @@ function charSVG(a){
 const charsEl = document.getElementById("chars");
 const chars = {};
 
+/* staggered workday arrival (boot only): the crew walks in from the floor
+   edges instead of materializing at their desks */
+let arrivalActive = false, arrivalDone = false;
+
 function charHome(id){
   const el = state[id].el;
   if (!el) return null;
@@ -585,8 +589,10 @@ function charHome(id){
 }
 
 function buildChars(){
+  let fresh = false;
   AGENTS.forEach(a=>{
     if (chars[a.id]) return;
+    fresh = true;
     const c = document.createElement("div");
     c.className = "char";
     c.innerHTML = '<span class="pill">' + a.name + '</span><div class="bob">' + charSVG(a) + '</div>';
@@ -602,7 +608,8 @@ function buildChars(){
     chars[a.id] = c;
   });
   syncPills();
-  positionChars();
+  if (fresh && !arrivalDone){ arrivalDone = true; startArrival(); }
+  else positionChars();
 }
 
 function positionChars(){
@@ -638,6 +645,41 @@ function positionChars(){
   });
   if (typeof cardFor !== "undefined" && cardFor) placeCard(cardFor);
   syncAway();
+}
+
+/* the WaraWara boot run-on: on first load the crew walks in from the
+   floor edges, staggered over ~4s, instead of materializing at their
+   desks. Each character is parked offscreen in the open lane below
+   their row (the floor clips overflow, so the park is invisible) and
+   then walks home on the existing walkTo machinery. Reduced motion
+   skips the walk and places everyone at once. */
+function startArrival(){
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches){ positionChars(); return; }
+  const f = document.getElementById("floor");
+  const floorW = (f && f.clientWidth) || 1000;
+  const n = AGENTS.length;
+  const step = Math.max(120, Math.round(4000 / Math.max(n, 1)));
+  let pending = 0;
+  arrivalActive = true;
+  AGENTS.forEach((a, i)=>{
+    const c = chars[a.id];
+    const h = charHome(a.id);
+    if (!c || !h) return;
+    const sx = h.x < floorW / 2 ? -70 : floorW + 70;
+    c.style.transition = "none";
+    c.style.left = sx + "px";
+    c.style.top = laneY(a.zone) + "px";
+    void c.offsetWidth;
+    c.style.transition = "";
+    pending++;
+    setTimeout(()=>{
+      if (!arrivalActive) return;
+      walkTo(a.id, h.x, h.y, ()=>{
+        if (--pending === 0){ arrivalActive = false; positionChars(); }
+      });
+    }, i * step);
+  });
+  if (!pending) arrivalActive = false;
 }
 
 /* an arc of rest spots around the plaza's ellipse, one per resting agent */
@@ -697,6 +739,8 @@ function sendHome(id){
 }
 
 function wander(){
+  /* the crew is still walking in: let the arrival finish before anyone wanders off */
+  if (arrivalActive) return;
   /* one character out at a time, so the floor never has empty desks everywhere */
   if (AGENTS.some(a=> state[a.id].away)) return;
   const idle = AGENTS.filter(a=> !state[a.id].walking && state[a.id].status !== "needs-input");
